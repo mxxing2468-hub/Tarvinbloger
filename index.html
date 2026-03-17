@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarvin's Public Blog</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f2f5; color: #333; }
+        header { background: #1a73e8; color: white; padding: 20px; text-align: center; }
+        nav { background: white; padding: 10px; display: flex; justify-content: center; gap: 15px; border-bottom: 1px solid #ddd; }
+        nav button { background: none; border: 1px solid #1a73e8; color: #1a73e8; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+        .container { width: 95%; max-width: 700px; margin: 20px auto; }
+        .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        input, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        .btn-main { background: #1a73e8; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 16px; font-weight: bold; }
+        .post { border-left: 6px solid #1a73e8; }
+        .post-date { color: #888; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Tarvin's Public Blog</h1>
+    <p>Live on the Cloud</p>
+</header>
+
+<nav>
+    <button onclick="showPage('feed')">Read Feed</button>
+    <button onclick="showPage('write')">Create Post</button>
+</nav>
+
+<div class="container">
+    <div id="write-page" class="card" style="display:none;">
+        <h3>Write a New Story</h3>
+        <input type="text" id="postTitle" placeholder="Enter Title">
+        <textarea id="postContent" rows="6" placeholder="What are you thinking about?"></textarea>
+        <button class="btn-main" onclick="publishToCloud()">Publish Globally</button>
+    </div>
+
+    <div id="feed-page">
+        <div id="loading" style="text-align:center; padding: 20px;">Connecting to Firebase...</div>
+        <div id="blogFeed"></div>
+    </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+  // Your actual Firebase credentials
+  const firebaseConfig = {
+    apiKey: "AIzaSyB7ApfPQpnFLB8hKZ-O25P6X02mo7wVdtM",
+    authDomain: "tarvinblog.firebaseapp.com",
+    projectId: "tarvinblog",
+    storageBucket: "tarvinblog.firebasestorage.app",
+    messagingSenderId: "227226244810",
+    appId: "1:227226244810:web:3fdb1b9fe1d1b98e514633",
+    measurementId: "G-H5CV8QCKV7"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const postsRef = ref(db, 'posts');
+
+  // Listen for new posts from the cloud
+  onValue(postsRef, (snapshot) => {
+    const data = snapshot.val();
+    const feed = document.getElementById("blogFeed");
+    document.getElementById("loading").style.display = "none";
+    feed.innerHTML = "";
+    
+    if (data) {
+      // Convert database object to array and reverse so newest is on top
+      const postsArray = Object.values(data).reverse();
+      postsArray.forEach(post => {
+        feed.innerHTML += `
+          <div class="card post">
+            <span class="post-date">${post.date}</span>
+            <h2 style="margin:5px 0; color:#1a73e8;">${post.title}</h2>
+            <p style="white-space: pre-wrap;">${post.content}</p>
+          </div>
+        `;
+      });
+    } else {
+      feed.innerHTML = "<p style='text-align:center;'>The cloud is empty. Be the first to post!</p>";
+    }
+  });
+
+  // Global function to publish
+  window.publishToCloud = function() {
+    const title = document.getElementById("postTitle").value;
+    const content = document.getElementById("postContent").value;
+
+    if(!title.trim() || !content.trim()) {
+        alert("Please enter both a title and content.");
+        return;
+    }
+
+    push(postsRef, {
+      title: title,
+      content: content,
+      date: new Date().toLocaleDateString()
+    }).then(() => {
+        // Clear inputs and switch view
+        document.getElementById("postTitle").value = "";
+        document.getElementById("postContent").value = "";
+        showPage('feed');
+    }).catch((error) => {
+        alert("Error saving to cloud: " + error.message);
+    });
+  };
+
+  // Navigation Logic
+  window.showPage = function(page) {
+    document.getElementById('write-page').style.display = page === 'write' ? 'block' : 'none';
+    document.getElementById('feed-page').style.display = page === 'feed' ? 'block' : 'none';
+  };
+</script>
+
+</body>
+</html>
